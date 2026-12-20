@@ -737,6 +737,15 @@
     ["続", "つづ"],
     ["始", "はじ"],
     ["終", "お"],
+    ["事務所", "じむしょ"],
+    ["冒険", "ぼうけん"],
+    ["花丸", "はなまる"],
+    ["外遊", "そとあそ"],
+    ["最高", "さいこう"],
+    ["位置", "いち"],
+    ["一発", "いっぱつ"],
+    ["解き明", "ときあ"],
+    ["見返", "みかえ"],
     ["決", "き"],
     ["打", "う"],
     ["鳴", "な"],
@@ -791,7 +800,8 @@
       return rubyTokens[Number(idx)];
     });
 
-    // 4. 強調下線 [[...]] と改行
+    // 4. 強調タグ <strong>...</strong>・下線 [[...]]・改行
+    text = text.replace(/&lt;strong&gt;([\s\S]*?)&lt;\/strong&gt;/g, "<strong>$1</strong>");
     text = text.replace(/\[\[([\s\S]*?)\]\]/g, '<span class="target-underline">$1</span>');
     text = text.replace(/\n/g, "<br />");
     return text;
@@ -1031,7 +1041,7 @@
     document.querySelectorAll(".screen").forEach(function (el) {
       el.classList.toggle("active", el.id === screenId);
     });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
   }
 
   /* ---------- ホーム画面の描画 ---------- */
