@@ -47,6 +47,8 @@ window.QUEST_DATA = [
      ===================================================== */
   {
     id: "q01",
+    num: 1,
+    icon: "🐌",
     level: 1,
     levelLabel: "ホップ（小1〜）",
     genre: "literature",
@@ -102,6 +104,8 @@ window.QUEST_DATA = [
 
   {
     id: "q02",
+    num: 2,
+    icon: "🫧",
     level: 1,
     levelLabel: "ホップ（小1〜）",
     genre: "essay",
@@ -166,6 +170,8 @@ window.QUEST_DATA = [
 
   {
     id: "q03",
+    num: 3,
+    icon: "🍊",
     level: 1,
     levelLabel: "ホップ（小1〜）",
     genre: "literature",
@@ -229,6 +235,8 @@ window.QUEST_DATA = [
 
   {
     id: "q04",
+    num: 4,
+    icon: "🧂",
     level: 1,
     levelLabel: "ホップ（小1〜）",
     genre: "exam",
@@ -296,6 +304,8 @@ window.QUEST_DATA = [
      ===================================================== */
   {
     id: "q05",
+    num: 5,
+    icon: "🦊",
     level: 2,
     levelLabel: "ステップ（小2〜）",
     genre: "literature",
@@ -359,6 +369,8 @@ window.QUEST_DATA = [
 
   {
     id: "q06",
+    num: 6,
+    icon: "🦀",
     level: 2,
     levelLabel: "ステップ（小2〜）",
     genre: "literature",
@@ -418,6 +430,8 @@ window.QUEST_DATA = [
 
   {
     id: "q07",
+    num: 7,
+    icon: "❄️",
     level: 2,
     levelLabel: "ステップ（小2〜）",
     genre: "essay",
@@ -473,6 +487,8 @@ window.QUEST_DATA = [
 
   {
     id: "q08",
+    num: 8,
+    icon: "🐢",
     level: 2,
     levelLabel: "ステップ（小2〜）",
     genre: "exam",
@@ -547,6 +563,8 @@ window.QUEST_DATA = [
      ===================================================== */
   {
     id: "q09",
+    num: 9,
+    icon: "🐱",
     level: 3,
     levelLabel: "ジャンプ（小3〜）",
     genre: "literature",
@@ -614,6 +632,8 @@ window.QUEST_DATA = [
 
   {
     id: "q10",
+    num: 10,
+    icon: "🌌",
     level: 3,
     levelLabel: "ジャンプ（小3〜）",
     genre: "exam",
@@ -692,6 +712,8 @@ window.QUEST_DATA = [
 
   {
     id: "q11",
+    num: 11,
+    icon: "💬",
     level: 3,
     levelLabel: "ジャンプ（小3〜）",
     genre: "exam",
@@ -755,6 +777,8 @@ window.QUEST_DATA = [
 
   {
     id: "q12",
+    num: 12,
+    icon: "🥁",
     level: 3,
     levelLabel: "ジャンプ（小3〜）",
     genre: "exam",

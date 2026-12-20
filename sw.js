@@ -3,7 +3,7 @@
    GitHub Pages のサブパス配信＆オフライン起動に完全対応
    ========================================================= */
 
-const CACHE_NAME = "kotoba-tantei-v2";
+const CACHE_NAME = "kotoba-tantei-v3";
 const ASSETS = [
   "./",
   "./index.html",

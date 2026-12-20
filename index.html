@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#f59e0b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -10,198 +10,186 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <title>ことばたんてい ロジック・ラボ 〜よんで・くらべて・つなげる冒険〜</title>
+  <title>ことばたんてい ロジック・ラボ</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="ruby-on font-normal">
-  <!-- トップヘッダー -->
+  <!-- 縦持ち時のやさしい横画面おすすめバー（横画面では自動非表示） -->
+  <div class="rotate-nudge" aria-hidden="true">
+    🔄 タブレットを<strong>よこむき</strong>にすると、えほんみたいに大きくあそべるよ！
+  </div>
+
+  <!-- スリム共通ヘッダー（全画面で高さ固定・迷わない） -->
   <header class="app-header">
-    <div class="brand" id="btnHomeLogo" role="button" tabindex="0" aria-label="ホームへもどる">
-      <span class="brand-icon" aria-hidden="true">🦉</span>
-      <div class="brand-titles">
-        <span class="brand-sub">小学校低学年からの<ruby>論理思考<rt>ろんりしこう</rt></ruby>ゲーム</span>
-        <h1 class="brand-main">ことばたんてい ロジック・ラボ</h1>
+    <!-- ホーム画面用ブランド表示 -->
+    <div class="header-left" id="headerHomeBrand">
+      <span class="brand-owl" aria-hidden="true">🦉</span>
+      <h1 class="brand-title">ことばたんてい</h1>
+      <div class="header-score-pill" id="btnOpenRecordFromPill" role="button" tabindex="0" title="きろくを見る">
+        <span>⭐ <strong id="statStars">0</strong>/<span id="statMaxStars">36</span></span>
+        <span class="pill-divider">|</span>
+        <span>💬 <strong id="statTalks">0</strong></span>
       </div>
     </div>
 
+    <!-- クエスト・クリア画面用ナビ表示 -->
+    <div class="header-left hidden" id="headerQuestNav">
+      <button type="button" class="btn-header-back" id="btnBackToHome">
+        🏠 もどる
+      </button>
+      <div class="header-quest-info">
+        <span class="header-quest-icon" id="questHeaderIcon">🐌</span>
+        <h2 class="header-quest-title" id="questTitle">ステージ名</h2>
+      </div>
+      <div class="quest-progress-dots" id="questStepDots" aria-label="もんだいの進みぐあい"></div>
+    </div>
+
+    <!-- 右側コントロール -->
     <div class="header-controls">
-      <button type="button" class="ctrl-chip active" id="btnToggleRuby" aria-pressed="true" title="ふりがなの表示を切りかえます">
-        <span class="ctrl-icon">あ</span>
-        <span>ふりがな ON</span>
+      <button type="button" class="ctrl-chip active" id="btnToggleRuby" aria-pressed="true">
+        あ ふりがな
       </button>
-      <button type="button" class="ctrl-chip" id="btnToggleFont" aria-pressed="false" title="文字の大きさを切りかえます">
-        <span class="ctrl-icon">🔍</span>
-        <span>もじ：ふつう</span>
+      <button type="button" class="ctrl-chip" id="btnToggleFont" aria-pressed="false">
+        もじ：ふつう
       </button>
-      <button type="button" class="ctrl-chip active" id="btnToggleSound" aria-pressed="true" title="効果音のON/OFFを切りかえます">
-        <span class="ctrl-icon">🔔</span>
-        <span>おと ON</span>
+      <button type="button" class="ctrl-chip icon-only active" id="btnToggleSound" aria-pressed="true" title="おと ON/OFF">
+        🔔
       </button>
-      <button type="button" class="ctrl-chip install-btn hidden" id="btnInstallPwa" title="タブレットのホーム画面にアプリとして追加します">
-        <span class="ctrl-icon">📲</span>
-        <span>アプリにする</span>
+      <button type="button" class="ctrl-chip install-btn hidden" id="btnInstallPwa">
+        📲 アプリにする
       </button>
-      <button type="button" class="ctrl-chip parent-btn" id="btnOpenParentGuide">
-        <span class="ctrl-icon">👪</span>
-        <span>おうちのかたへ</span>
+      <button type="button" class="ctrl-chip record-btn" id="btnOpenRecords">
+        🏆 きろく
+      </button>
+      <button type="button" class="ctrl-chip parent-btn" id="btnOpenParentGuide" title="おうちのかたへ">
+        👪
       </button>
     </div>
   </header>
 
+  <!-- ==================== 1画面完結メインエリア ==================== -->
   <main class="app-main">
-    <!-- ==================== ホーム画面 ==================== -->
+    <!-- ==================== 1. ホーム画面（スクロールなし！） ==================== -->
     <section id="screenHome" class="screen active" aria-label="ステージえらび">
-      <!-- 探偵事務所ウェルカムカード -->
-      <div class="hero-banner">
-        <div class="hero-mascot" aria-hidden="true">
-          <div class="owl-avatar">🦉</div>
-          <div class="mascot-name">ロジまる</div>
-        </div>
-        <div class="hero-body">
-          <p class="hero-speech" id="heroSpeech">
-            ようこそ、<strong>ことばたんてい事務所</strong>へ！<br />
-            お話をじっくり読んで、「<strong>なぜ？</strong>」「<strong>なにが同じ？</strong>」「<strong>どこがしょうこ？</strong>」を見つける冒険に出かけよう！
-          </p>
-          <div class="hero-stats-row">
-            <div class="stat-pill">
-              <span class="stat-emoji">⭐</span>
-              <span>あつめた星：<strong id="statStars">0</strong> / <span id="statMaxStars">36</span></span>
-            </div>
-            <div class="stat-pill">
-              <span class="stat-emoji">🏅</span>
-              <span>クリア：<strong id="statCleared">0</strong> / <span id="statTotalQuests">12</span></span>
-            </div>
-            <div class="stat-pill today-pill">
-              <span class="stat-emoji">🌱</span>
-              <span>きょうのぼうけん：<strong id="statToday">0</strong> ステージ <small>（1日2〜3コで花丸！）</small></span>
-            </div>
-            <div class="stat-pill talk-pill">
-              <span class="stat-emoji">💬</span>
-              <span>おやこ対話スタンプ：<strong id="statTalks">0</strong></span>
-            </div>
+      <div class="home-layout">
+        <!-- 上段：迷わず押せる「すぐあそぶ！」ボタン ＋ 3つのレベルタブ -->
+        <div class="home-top-bar">
+          <button type="button" class="btn-quick-play" id="btnQuickPlay">
+            <span class="qp-play-icon">▶</span>
+            <span class="qp-text-wrap">
+              <span class="qp-sub" id="quickPlaySub">迷ったらここをタップ！</span>
+              <span class="qp-main" id="quickPlayTitle">1. でんでんむしのかなしみ であそぶ！</span>
+            </span>
+            <span class="qp-emoji" id="quickPlayEmoji">🐌</span>
+          </button>
+
+          <div class="level-tabs" role="tablist" aria-label="レベルえらび">
+            <button type="button" class="level-tab active" data-level="1">
+              <span class="lt-emoji">🌟</span>
+              <span class="lt-text">レベル1<small>やさしい</small></span>
+            </button>
+            <button type="button" class="level-tab" data-level="2">
+              <span class="lt-emoji">🌿</span>
+              <span class="lt-text">レベル2<small>ふつう</small></span>
+            </button>
+            <button type="button" class="level-tab" data-level="3">
+              <span class="lt-emoji">🚀</span>
+              <span class="lt-text">レベル3<small>チャレンジ</small></span>
+            </button>
           </div>
+        </div>
+
+        <!-- 中央：選んだレベルの4ステージが2×2で1画面に全部見える！ -->
+        <div class="quest-grid-4" id="questGrid">
+          <!-- app.js で4枚の大きなカードを描画 -->
         </div>
       </div>
-
-      <!-- 5つの論理スキルメーター -->
-      <section class="skills-panel" aria-label="きたえられる5つのちから">
-        <div class="section-head">
-          <h2>🧩 きたえられる「5つのたんていスキル」</h2>
-          <span class="section-note">ステージをクリアするとスキルバッジがそだつよ！</span>
-        </div>
-        <div class="skills-grid" id="skillsGrid">
-          <!-- app.js で描画 -->
-        </div>
-      </section>
-
-      <!-- フィルタータブ -->
-      <section class="quests-section" aria-label="ぼうけんステージ一覧">
-        <div class="filter-bar">
-          <div class="level-tabs" role="tablist" aria-label="レベルえらび">
-            <button type="button" class="filter-tab active" data-level="all">すべて (12)</button>
-            <button type="button" class="filter-tab" data-level="1">🌟 ホップ（小1〜）</button>
-            <button type="button" class="filter-tab" data-level="2">🌿 ステップ（小2〜）</button>
-            <button type="button" class="filter-tab" data-level="3">🚀 ジャンプ（小3〜）</button>
-          </div>
-          <div class="source-tabs" aria-label="お菓子の種類ではなく文章のジャンル">
-            <button type="button" class="genre-chip active" data-genre="all">ぜんぶ</button>
-            <button type="button" class="genre-chip" data-genre="literature">📖 名作小説・童話</button>
-            <button type="button" class="genre-chip" data-genre="essay">🔬 科学・ことばの論評</button>
-            <button type="button" class="genre-chip" data-genre="exam">🏫 入試問題から</button>
-          </div>
-        </div>
-
-        <div class="quest-grid" id="questGrid">
-          <!-- app.js でステージカードを描画 -->
-        </div>
-      </section>
     </section>
 
-    <!-- ==================== ステージ（読書＋パズル）画面 ==================== -->
-    <section id="screenQuest" class="screen" aria-label="たんていミッション">
-      <div class="quest-topbar">
-        <button type="button" class="btn-back" id="btnBackToHome">
-          <span>←</span> もどる
-        </button>
-        <div class="quest-title-wrap">
-          <span class="quest-level-badge" id="questLevelBadge">ホップ</span>
-          <h2 id="questTitle">ステージタイトル</h2>
-        </div>
-        <div class="quest-progress-dots" id="questStepDots" aria-label="ミッションの進みぐあい">
-          <!-- ステップドット -->
-        </div>
-      </div>
-
-      <div class="quest-workspace">
-        <!-- 左ペイン：いつでも見返せる本文パネル -->
-        <article class="passage-pane" id="passagePane" aria-label="よむぶんしょう">
-          <div class="passage-header">
-            <div class="passage-meta">
-              <span class="source-badge" id="passageSourceBadge">出典</span>
-              <span class="source-detail" id="passageSourceDetail">作者・作品名</span>
-            </div>
-            <div class="tts-controls">
-              <button type="button" class="btn-tts" id="btnSpeakToggle" title="声に出して読み上げます">
-                🔊 よみあげ
+    <!-- ==================== 2. ゲーム画面（見開き絵本スタイル） ==================== -->
+    <section id="screenQuest" class="screen" aria-label="おはなしとパズル">
+      <div class="book-spread">
+        <!-- 左ページ：おはなし（本文） -->
+        <article class="book-left-pane" aria-label="よむおはなし">
+          <div class="book-pane-bar">
+            <div class="tts-group">
+              <button type="button" class="btn-tts" id="btnSpeakToggle">
+                🔊 よんで！
               </button>
-              <button type="button" class="btn-tts-speed" id="btnSpeakSpeed" title="読み上げの速さを変えます">
+              <button type="button" class="btn-tts-speed" id="btnSpeakSpeed">
                 🐢 ゆっくり
               </button>
             </div>
+            <div class="book-meta-right">
+              <button type="button" class="btn-vocab-toggle" id="btnToggleVocab">
+                📘 ことばメモ
+              </button>
+            </div>
           </div>
 
-          <div class="reading-tip">
-            <span>👆 <strong>たんていのコツ：</strong>おぼえなくて大丈夫！いつでもここを見て<strong>しょうこ</strong>をさがそう。だんらくをタップすると色がつくよ。</span>
+          <!-- ことばメモ引き出し（押したときだけ開く） -->
+          <div class="vocab-drawer hidden" id="vocabBox"></div>
+
+          <!-- おはなし本文スクロール領域 -->
+          <div class="passage-scroll" id="passageScroll">
+            <div class="passage-source-line">
+              <span class="source-badge" id="passageSourceBadge">名作</span>
+              <span class="source-detail" id="passageSourceDetail">出典</span>
+            </div>
+            <div class="passage-content" id="passageContent"></div>
           </div>
 
-          <div class="passage-content" id="passageContent">
-            <!-- 本文の段落がここに入る -->
-          </div>
-
-          <!-- ことばメモ（語彙サポート） -->
-          <div class="vocab-box" id="vocabBox">
-            <!-- 難しい言葉のやさしい説明 -->
+          <!-- 小さな子でもタップでスクロールできる補助バー -->
+          <div class="passage-scroll-helper" id="passageScrollHelper">
+            <span class="finger-tip">👆 文をタップすると色がつくよ</span>
+            <div class="scroll-btns">
+              <button type="button" class="btn-scroll-step" id="btnScrollUp">▲ うえ</button>
+              <button type="button" class="btn-scroll-step primary" id="btnScrollDown">▼ つづき</button>
+            </div>
           </div>
         </article>
 
-        <!-- 右ペイン：インタラクティブ論理パズルパネル -->
-        <section class="mission-pane" aria-label="ろんりパズル">
-          <div class="mission-card" id="missionCard">
-            <div class="mission-header">
-              <span class="mission-type-badge" id="missionTypeBadge">🔍 ゆびさし探偵</span>
-              <span class="mission-step-label" id="missionStepLabel">もんだい 1 / 2</span>
+        <!-- 右ページ：もんだい（論理パズル） -->
+        <section class="book-right-pane" aria-label="もんだいパズル">
+          <div class="mission-top-bar">
+            <span class="mission-type-badge" id="missionTypeBadge">🔍 ゆびさし探偵</span>
+            <span class="mission-step-label" id="missionStepLabel">もんだい 1 / 2</span>
+          </div>
+
+          <!-- 問題＋選択肢エリア -->
+          <div class="mission-scroll" id="missionScroll">
+            <div class="mission-question" id="missionQuestion"></div>
+
+            <!-- ヒント吹き出し -->
+            <div class="hint-bubble hidden" id="hintBubble"></div>
+
+            <!-- おしい！再挑戦メッセージ -->
+            <div class="retry-banner hidden" id="retryBanner" role="status" aria-live="polite">
+              <div class="retry-title" id="retryTitle"></div>
+              <div class="retry-body" id="retryBody"></div>
             </div>
 
-            <div class="mission-question" id="missionQuestion">
-              <!-- 問題文 -->
-            </div>
+            <!-- パズル本体 -->
+            <div class="puzzle-stage" id="puzzleStage"></div>
+          </div>
 
-            <!-- パズル本体描画エリア -->
-            <div class="puzzle-stage" id="puzzleStage">
-              <!-- 5種類のパズルUIがここに描画される -->
-            </div>
+          <!-- いつも右下に固定されている特大ボタンバー（探さなくていい！） -->
+          <div class="mission-bottom-bar">
+            <button type="button" class="btn-hint" id="btnShowHint">
+              🦉 ヒント
+            </button>
+            <button type="button" class="btn-check-big" id="btnCheckAnswer">
+              ✨ これでどうだ！
+            </button>
+          </div>
 
-            <!-- ヒントボックス -->
-            <div class="hint-area">
-              <button type="button" class="btn-hint" id="btnShowHint">
-                🦉 ロジまるのヒントを見る
-              </button>
-              <div class="hint-bubble hidden" id="hintBubble"></div>
-            </div>
-
-            <!-- フィードバック表示 -->
-            <div class="feedback-box hidden" id="feedbackBox" role="status" aria-live="polite">
-              <div class="feedback-title" id="feedbackTitle"></div>
-              <div class="feedback-body" id="feedbackBody"></div>
-            </div>
-
-            <!-- アクションボタン -->
-            <div class="mission-actions">
-              <button type="button" class="btn-primary" id="btnCheckAnswer">
-                ✨ これでどうだ！（こたえあわせ）
-              </button>
-              <button type="button" class="btn-next hidden" id="btnNextStep">
-                つぎのミッションへ →
+          <!-- 大せいかい！オーバーレイ（右ページ内に大きく出てすぐ次へ進める） -->
+          <div class="correct-overlay hidden" id="correctOverlay" role="dialog" aria-live="polite">
+            <div class="correct-card">
+              <div class="correct-badge">🌟 大せいかい！めいたんてい！</div>
+              <div class="correct-explanation" id="correctExplanation"></div>
+              <button type="button" class="btn-next-big" id="btnNextStep">
+                つぎへすすむ ▶
               </button>
             </div>
           </div>
@@ -209,54 +197,77 @@
       </div>
     </section>
 
-    <!-- ==================== ステージクリア＆親子対話画面 ==================== -->
+    <!-- ==================== 3. クリア＆おやこ対話画面（見開き1画面） ==================== -->
     <section id="screenResult" class="screen" aria-label="クリア画面">
-      <div class="result-container">
-        <div class="result-celebration">
-          <div class="result-stars" id="resultStars" aria-label="かくとくした星">⭐⭐⭐</div>
-          <h2 class="result-heading" id="resultHeading">めいたんていクリア！</h2>
-          <p class="result-sub" id="resultSub">さいごまで文のしょうこをたどって考えたね！</p>
-        </div>
+      <div class="result-spread">
+        <!-- 左半分：クリアお祝い＆つぎへ進むボタン -->
+        <div class="result-left-card">
+          <div class="result-celebration">
+            <div class="result-stars" id="resultStars">⭐⭐⭐</div>
+            <h2 class="result-heading" id="resultHeading">クリア！</h2>
+            <p class="result-sub" id="resultSub"></p>
+          </div>
 
-        <!-- 今回身につけた論理のワザ -->
-        <div class="result-logic-point">
-          <h3>🦉 きょう身につけた「ろんりのワザ」</h3>
-          <p id="resultLogicSummary"></p>
-          <div class="earned-skills" id="resultEarnedSkills"></div>
-        </div>
+          <div class="result-logic-box">
+            <div class="logic-box-title">🦉 きょうの「ろんりのワザ」</div>
+            <p id="resultLogicSummary"></p>
+            <div class="earned-skills" id="resultEarnedSkills"></div>
+          </div>
 
-        <!-- おやこ対話カード（正解のない問い） -->
-        <div class="parent-child-talk-card">
-          <div class="talk-badge">🌱 おやこ対話カード（正解はありません！）</div>
-          <h3>「なんでそう思ったの？」をはなしてみよう</h3>
-          <p class="talk-prompt" id="resultTalkPrompt"></p>
-          <div class="talk-memo-wrap">
-            <label for="talkMemoInput">💡 じぶんの考えメモ（おうちの人に話したことを書いてもOK・書かなくてもOK！）</label>
-            <textarea id="talkMemoInput" rows="2" placeholder="れい：〇〇だと思った！なぜなら〜だから。"></textarea>
-            <div class="talk-actions">
-              <button type="button" class="btn-talk-stamp" id="btnSaveTalkStamp">
-                💮 お話したよ・考えたよスタンプをおす！
-              </button>
-              <span class="talk-saved-msg hidden" id="talkSavedMsg">スタンプをおしたよ！すてきな気づきだね✨</span>
-            </div>
+          <div class="result-nav-btns">
+            <button type="button" class="btn-ReturnHome-alt" id="btnReturnHome">
+              🏠 ステージえらび
+            </button>
+            <button type="button" class="btn-next-quest-big" id="btnNextQuest">
+              ▶ つぎのおはなしへ！
+            </button>
           </div>
         </div>
 
-        <!-- 出典・もっと読むガイド -->
-        <div class="source-more-card" id="resultSourceCard">
-          <h4>📚 もとになったお話・試験問題について</h4>
-          <p id="resultSourceNote"></p>
-        </div>
+        <!-- 右半分：おやこ対話カード -->
+        <div class="result-right-card">
+          <div class="talk-header-row">
+            <span class="talk-badge">🌱 おやこ対話カード（正解はないよ！）</span>
+          </div>
+          <h3 class="talk-heading">「なんでそう思ったの？」をはなそう</h3>
+          <p class="talk-prompt" id="resultTalkPrompt"></p>
 
-        <div class="result-footer-btns">
-          <button type="button" class="btn-secondary" id="btnRetryQuest">もういちど遊ぶ</button>
-          <button type="button" class="btn-primary" id="btnReturnHome">ステージえらびにもどる 🏠</button>
+          <textarea id="talkMemoInput" rows="2" placeholder="おうちの人に話したことメモ（書かなくてもOK！）"></textarea>
+
+          <div class="talk-actions">
+            <button type="button" class="btn-talk-stamp" id="btnSaveTalkStamp">
+              💮 おはなししたよスタンプ！
+            </button>
+            <span class="talk-saved-msg hidden" id="talkSavedMsg">スタンプをおしたよ！✨</span>
+          </div>
+
+          <div class="source-mini-note" id="resultSourceNote"></div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- ==================== おうちの方へモーダル ==================== -->
+  <!-- ==================== 🏆 きろく・たんていずかんモーダル ==================== -->
+  <div class="modal-backdrop hidden" id="recordsModal" role="dialog" aria-modal="true" aria-labelledby="recordsModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="recordsModalTitle">🏆 たんていのきろく・スキルずかん</h2>
+        <button type="button" class="btn-close-modal" id="btnCloseRecordsModal" aria-label="とじる">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="record-summary-bar">
+          <div class="stat-pill">⭐ あつめた星：<strong id="recStars">0</strong> / <span id="recMaxStars">36</span></div>
+          <div class="stat-pill">🏅 クリア：<strong id="recCleared">0</strong> / <span id="recTotalQuests">12</span></div>
+          <div class="stat-pill today-pill">🌱 きょう：<strong id="statToday">0</strong> ステージ（1日2〜3コで花丸！）</div>
+          <div class="stat-pill talk-pill">💬 おやこスタンプ：<strong id="recTalks">0</strong></div>
+        </div>
+        <p class="owl-cheer-box" id="heroSpeech"></p>
+        <div class="skills-grid" id="skillsGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 👪 おうちのかたへモーダル ==================== -->
   <div class="modal-backdrop hidden" id="parentModal" role="dialog" aria-modal="true" aria-labelledby="parentModalTitle">
     <div class="modal-panel">
       <div class="modal-header">
@@ -265,33 +276,30 @@
       </div>
       <div class="modal-body">
         <section class="guide-block">
-          <h3>1. 912件の入試過去問分析から逆算した「国語の論理思考」</h3>
+          <h3>1. Redmi Pad SE 8.7 での遊びやすさの工夫</h3>
           <p>
-            国立・都立中高一貫校、都立高校、大学入学共通テスト、東大・京大・慶應の過去問を小問単位で分解すると、求められている国語力は「暗記テクニック」ではなく、次の<strong>5つの論理操作</strong>に集約されます。
+            タブレットを<strong>横向き（見開き絵本スタイル）</strong>にすると、左にお話・右にパズルが1画面にピタッと並び、上下にスクロールしてボタンを探さなくても直感的に遊べます。右上の「📲 アプリにする」（またはChromeメニュー「ホーム画面に追加」）で全画面アプリになります。
           </p>
+        </section>
+
+        <section class="guide-block">
+          <h3>2. 912件の入試過去問分析から逆算した「5つの論理スキル」</h3>
           <ul>
-            <li><strong>🔍 さししめす力（指示語・言い換え）</strong>：「それ」「そういうこと」が本文の何を指すか正確にたどる力</li>
-            <li><strong>🚂 つなぐ力（順序・因果・接続語）</strong>：「なぜ→だから」「しかし」「はじめ・なか・おわり」の筋道を組み立てる力</li>
-            <li><strong>⚖️ みわける力（事実と意見・言える/言えない）</strong>：本文に書いてある事実と、思い込みや推測を切り分ける力</li>
-            <li><strong>🧩 くらべる力（対比・共通点とちがい）</strong>：2つの場面や2人の筆者の「ちがい」と「共通点」を整理する力</li>
-            <li><strong>🕵️ しょうこを探す力（根拠つき推論）</strong>：感覚で飛びつかず、「どの文が証拠か」とセットで気持ちや主張を導く力</li>
+            <li><strong>🔍 さししめす力</strong>：「それ」「そういうこと」が何を指すかたどる力</li>
+            <li><strong>🚂 つなぐ力</strong>：「なぜ→だから」「はじめ・なか・おわり」を組み立てる力</li>
+            <li><strong>⚖️ みわける力</strong>：書いてある「事実」と「思い込み・意見」を分ける力</li>
+            <li><strong>🧩 くらべる力</strong>：2つのものの「ちがい」と「共通点」を整理する力</li>
+            <li><strong>🕵️ しょうこを探す力</strong>：「どの文が証拠か」とセットで気持ちや主張を導く力</li>
           </ul>
         </section>
 
         <section class="guide-block">
-          <h3>2. 低学年（小1〜小3）でいちばん大切な3つのルール</h3>
+          <h3>3. 低学年（小1〜小3）での声かけのコツ</h3>
           <ul>
-            <li><strong>「もっとやりたい手前（1日10〜15分・2〜3ステージ）」で終える</strong>：考えることが大好きな気持ちを育てることが最大の目標です。</li>
-            <li><strong>暗記させず「本文を指で追って見返す」ことをほめる</strong>：画面の左側にいつも本文を表示しているのは、「いつでも証拠を見返していい」という読書習慣をつくるためです。</li>
-            <li><strong>間違いは「×」ではなく「探偵チャンス！」</strong>：1回で正解しなくても減点されません。「どこで変身したか一緒に探そう！」と面白がってあげてください。</li>
+            <li><strong>1日2〜3ステージ（10〜15分）の「もっとやりたい手前」で花丸！</strong></li>
+            <li><strong>暗記させず「左のお話を指で追って見返す」ことをほめる</strong></li>
+            <li><strong>間違いは「×」ではなく「どこで変身したか一緒に探偵しよう！」</strong></li>
           </ul>
-        </section>
-
-        <section class="guide-block">
-          <h3>3. 収録している文章について</h3>
-          <p>
-            <strong>日本の名作小説・童話</strong>（新美南吉・宮沢賢治・芥川龍之介・夏目漱石）、<strong>日本の科学・芸術随筆</strong>（寺田寅彦・中谷宇吉郎）、そして<strong>実際の2026年度入試問題</strong>（都立小石川ほか適性検査Iの赤木明登×橋本幸士、都立高校国語の小川洋子・納富信留・世阿弥『風姿花伝』、共通テスト実用文・学芸大附属の対照実験会話）を、低学年が楽しく読める語彙と全漢字ふりがな付きに翻案・編集して収録しています。
-          </p>
         </section>
 
         <div class="guide-reset-row">

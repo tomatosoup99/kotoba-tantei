@@ -938,6 +938,7 @@
     }
   };
 
+
   function updateTtsButton() {
     const btn = document.getElementById("btnSpeakToggle");
     if (!btn) return;
@@ -945,7 +946,7 @@
       btn.textContent = "⏹ とめる";
       btn.classList.add("speaking");
     } else {
-      btn.textContent = "🔊 よみあげ";
+      btn.textContent = "🔊 よんで！";
       btn.classList.remove("speaking");
     }
   }
@@ -991,15 +992,24 @@
     }
   }
 
+  function findNextRecommendedQuest() {
+    const quests = window.QUEST_DATA;
+    for (let i = 0; i < quests.length; i++) {
+      const rec = state.save.quests[quests[i].id];
+      if (!rec || !rec.cleared) {
+        return quests[i];
+      }
+    }
+    return quests[0];
+  }
+
   const state = {
     save: loadSave(),
-    filterLevel: "all",
-    filterGenre: "all",
+    filterLevel: "1",
     currentQuest: null,
     currentMissionIdx: 0,
     retriesInQuest: 0,
     missionSolved: false,
-    // パズルごとの一時入力状態
     puzzleInput: null
   };
 
@@ -1017,17 +1027,17 @@
     const btnRuby = document.getElementById("btnToggleRuby");
     btnRuby.classList.toggle("active", !!s.ruby);
     btnRuby.setAttribute("aria-pressed", String(!!s.ruby));
-    btnRuby.innerHTML = '<span class="ctrl-icon">あ</span><span>ふりがな ' + (s.ruby ? "ON" : "OFF") + "</span>";
+    btnRuby.textContent = "あ ふりがな " + (s.ruby ? "ON" : "OFF");
 
     const btnFont = document.getElementById("btnToggleFont");
     btnFont.classList.toggle("active", !!s.largeFont);
     btnFont.setAttribute("aria-pressed", String(!!s.largeFont));
-    btnFont.innerHTML = '<span class="ctrl-icon">🔍</span><span>もじ：' + (s.largeFont ? "おおきめ" : "ふつう") + "</span>";
+    btnFont.textContent = "もじ：" + (s.largeFont ? "おおきめ" : "ふつう");
 
     const btnSound = document.getElementById("btnToggleSound");
     btnSound.classList.toggle("active", !!s.sound);
     btnSound.setAttribute("aria-pressed", String(!!s.sound));
-    btnSound.innerHTML = '<span class="ctrl-icon">' + (s.sound ? "🔔" : "🔕") + "</span><span>おと " + (s.sound ? "ON" : "OFF") + "</span>";
+    btnSound.textContent = s.sound ? "🔔" : "🔕";
 
     const btnSpeed = document.getElementById("btnSpeakSpeed");
     if (btnSpeed) {
@@ -1035,16 +1045,25 @@
     }
   }
 
-  /* ---------- 画面切り替え ---------- */
+  /* ---------- 画面切り替え（ヘッダーも自動切替） ---------- */
   function showScreen(screenId) {
     TTS.stop();
     document.querySelectorAll(".screen").forEach(function (el) {
       el.classList.toggle("active", el.id === screenId);
     });
+    const isHome = screenId === "screenHome";
+    document.getElementById("headerHomeBrand").classList.toggle("hidden", !isHome);
+    document.getElementById("headerQuestNav").classList.toggle("hidden", isHome);
     window.scrollTo(0, 0);
   }
 
-  /* ---------- ホーム画面の描画 ---------- */
+  function syncLevelTabUI() {
+    document.querySelectorAll(".level-tab").forEach(function (tab) {
+      tab.classList.toggle("active", tab.getAttribute("data-level") === String(state.filterLevel));
+    });
+  }
+
+  /* ---------- ホーム画面＆きろくモーダルの描画 ---------- */
   function renderHome() {
     const quests = window.QUEST_DATA;
     const savedQuests = state.save.quests;
@@ -1079,32 +1098,51 @@
 
     const todayCount = state.save.daily[getTodayKey()] || 0;
 
+    // ヘッダースコア＆きろくモーダルの数値更新
     document.getElementById("statStars").textContent = String(totalStars);
     document.getElementById("statMaxStars").textContent = String(quests.length * 3);
-    document.getElementById("statCleared").textContent = String(clearedCount);
-    document.getElementById("statTotalQuests").textContent = String(quests.length);
-    document.getElementById("statToday").textContent = String(todayCount);
     document.getElementById("statTalks").textContent = String(talkCount);
 
-    // ロジまるの応援セリフ更新
+    document.getElementById("recStars").textContent = String(totalStars);
+    document.getElementById("recMaxStars").textContent = String(quests.length * 3);
+    document.getElementById("recCleared").textContent = String(clearedCount);
+    document.getElementById("recTotalQuests").textContent = String(quests.length);
+    document.getElementById("statToday").textContent = String(todayCount);
+    document.getElementById("recTalks").textContent = String(talkCount);
+
+    // 「すぐあそぶ！」ボタンの更新
+    const nextQ = findNextRecommendedQuest();
+    const quickSub = document.getElementById("quickPlaySub");
+    const quickTitle = document.getElementById("quickPlayTitle");
+    const quickEmoji = document.getElementById("quickPlayEmoji");
+
+    if (clearedCount === 0) {
+      quickSub.textContent = "さいしょは ここをタップ！";
+    } else if (clearedCount === quests.length) {
+      quickSub.textContent = "ぜんぶクリア！もういちどあそぶ";
+    } else {
+      quickSub.textContent = "つぎのぼうけんへ すすむ！";
+    }
+    quickTitle.innerHTML = renderRichText(nextQ.num + ". " + nextQ.title + " であそぶ！");
+    quickEmoji.textContent = nextQ.icon || "🦉";
+
+    // ロジまるの応援メッセージ（きろくモーダル内）
     const speechEl = document.getElementById("heroSpeech");
     if (clearedCount === quests.length) {
       speechEl.innerHTML = renderRichText(
-        "🎉 すごい！全12ステージをすべてクリアした【マスターことばたんてい】だね！ いつでも好きなお話をもういちど読んだり、おやこ対話を楽しんだりしよう！"
+        "🎉 すごい！全12ステージをすべてクリアした<strong>マスターことばたんてい</strong>だね！"
       );
     } else if (todayCount >= 2) {
       speechEl.innerHTML = renderRichText(
-        "🌸 きょうはもう <strong>" +
-          todayCount +
-          "ステージ</strong> クリアして花丸いっぱい！ もっと遊んでもいいし、「またあしたのお楽しみ」にして外遊びやおしゃべりをするのも最高だよ！"
+        "🌸 きょうは <strong>" + todayCount + "ステージ</strong> クリアして花丸いっぱい！外遊びやおしゃべりタイムにするのも最高だよ！"
       );
     } else {
       speechEl.innerHTML = renderRichText(
-        "ようこそ、<strong>ことばたんてい事務所</strong>へ！\nお話をじっくり読んで、「<strong>なぜ？</strong>」「<strong>なにが同じ？</strong>」「<strong>どこがしょうこ？</strong>」を見つける冒険に出かけよう！"
+        "🦉 お話をじっくり読んで、「<strong>なぜ？</strong>」「<strong>なにが同じ？</strong>」「<strong>どこがしょうこ？</strong>」を見つける冒険を楽しもう！"
       );
     }
 
-    // 5つのスキルカード描画
+    // 5つのスキル図鑑（きろくモーダル内）
     const skillsGrid = document.getElementById("skillsGrid");
     skillsGrid.innerHTML = window.LOGIC_SKILLS.map(function (sk) {
       const done = skillCounts[sk.id] || 0;
@@ -1122,16 +1160,16 @@
       );
     }).join("");
 
-    // クエストカード一覧描画
+    syncLevelTabUI();
+
+    // 選択中レベルの4ステージを2×2で描画（スクロール不要！）
     const filtered = quests.filter(function (q) {
-      const lvMatch = state.filterLevel === "all" || String(q.level) === state.filterLevel;
-      const gnMatch = state.filterGenre === "all" || q.genre === state.filterGenre;
-      return lvMatch && gnMatch;
+      return String(q.level) === String(state.filterLevel);
     });
 
     const questGrid = document.getElementById("questGrid");
     questGrid.innerHTML = filtered
-      .map(function (q, idx) {
+      .map(function (q) {
         const rec = savedQuests[q.id] || {};
         const stars = rec.stars || 0;
         const starStr =
@@ -1139,39 +1177,30 @@
           (stars >= 2 ? "⭐" : "☆") +
           (stars >= 3 ? "⭐" : "☆");
         const talkIcon = rec.talkStamped ? " 💬" : "";
-
-        const skillTags = q.skills
-          .map(function (skId) {
-            const sk = window.LOGIC_SKILLS.find(function (s) {
-              return s.id === skId;
-            });
-            return sk
-              ? '<span class="mini-skill-tag">' + sk.icon + " " + renderRichText(sk.name) + "</span>"
-              : "";
-          })
-          .join("");
+        const isNext = !rec.cleared && q.id === nextQ.id;
 
         return (
           '<article class="quest-card ' +
-          (rec.cleared ? "cleared" : "") +
+          (rec.cleared ? "cleared" : isNext ? "next-up" : "") +
           '" data-quest-id="' +
           q.id +
           '" role="button" tabindex="0">' +
-          "<div>" +
-          '<div class="qcard-top">' +
-          '<div class="qcard-badges">' +
-          '<span class="badge-level lv-' + q.level + '">' + q.levelLabel + "</span>" +
-          '<span class="badge-genre genre-' + q.genre + '">' + q.genreLabel + "</span>" +
+          '<div class="qcard-main-row">' +
+          '<div class="qcard-avatar">' +
+          '<span class="qcard-num">' + q.num + "</span>" +
+          "<span>" + (q.icon || "📖") + "</span>" +
           "</div>" +
-          '<div class="qcard-stars" title="あつめた星">' + starStr + talkIcon + "</div>" +
-          "</div>" +
+          '<div class="qcard-info">' +
           '<h3 class="qcard-title">' + renderRichText(q.title) + "</h3>" +
-          '<p class="qcard-source">' + renderRichText(q.sourceTitle) + "</p>" +
           '<p class="qcard-summary">' + renderRichText(q.summary) + "</p>" +
           "</div>" +
-          '<div class="qcard-footer">' +
-          '<div class="qcard-skills">' + skillTags + "</div>" +
-          '<span class="qcard-play-label">' + (rec.cleared ? "もういちど →" : "ちょうせん →") + "</span>" +
+          "</div>" +
+          '<div class="qcard-bottom-row">' +
+          '<div class="qcard-meta-left">' +
+          '<span class="qcard-stars">' + starStr + talkIcon + "</span>" +
+          '<span class="badge-genre genre-' + q.genre + '">' + q.genreLabel + "</span>" +
+          "</div>" +
+          '<span class="qcard-play-btn">' + (rec.cleared ? "もういちど ▶" : "あそぶ ▶") + "</span>" +
           "</div>" +
           "</article>"
         );
@@ -1193,7 +1222,7 @@
     });
   }
 
-  /* ---------- クエスト開始＆本文描画 ---------- */
+  /* ---------- クエスト開始＆見開き左ページ描画 ---------- */
   function startQuest(questId) {
     const quest = window.QUEST_DATA.find(function (q) {
       return q.id === questId;
@@ -1204,14 +1233,13 @@
     state.currentMissionIdx = 0;
     state.retriesInQuest = 0;
     state.missionSolved = false;
+    state.filterLevel = String(quest.level);
 
-    // ヘッダー情報
-    document.getElementById("questLevelBadge").textContent = quest.levelLabel;
-    document.getElementById("questTitle").innerHTML = renderRichText(quest.title);
+    document.getElementById("questHeaderIcon").textContent = quest.icon || "📖";
+    document.getElementById("questTitle").innerHTML = renderRichText(quest.num + ". " + quest.title);
     document.getElementById("passageSourceBadge").textContent = quest.genreLabel;
     document.getElementById("passageSourceDetail").innerHTML = renderRichText(quest.sourceTitle);
 
-    // 本文描画（単一文章 or 複数資料 subdocs）
     const contentEl = document.getElementById("passageContent");
     const circleNums = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧"];
     let globalParaIdx = 0;
@@ -1224,7 +1252,7 @@
               const numLabel = circleNums[globalParaIdx] || String(globalParaIdx + 1);
               globalParaIdx += 1;
               return (
-                '<div class="para-block" tabindex="0" title="タップすると色がつくよ">' +
+                '<div class="para-block" tabindex="0">' +
                 '<span class="para-num">' + numLabel + "</span>" +
                 '<div class="para-text">' + renderRichText(p) + "</div>" +
                 "</div>"
@@ -1245,7 +1273,7 @@
           const numLabel = circleNums[globalParaIdx] || String(globalParaIdx + 1);
           globalParaIdx += 1;
           return (
-            '<div class="para-block" tabindex="0" title="タップすると色がつくよ">' +
+            '<div class="para-block" tabindex="0">' +
             '<span class="para-num">' + numLabel + "</span>" +
             '<div class="para-text">' + renderRichText(p) + "</div>" +
             "</div>"
@@ -1254,7 +1282,6 @@
         .join("");
     }
 
-    // ゆびさしハイライトイベント
     contentEl.querySelectorAll(".para-block").forEach(function (blk) {
       blk.addEventListener("click", function () {
         SoundFX.tap();
@@ -1262,12 +1289,15 @@
       });
     });
 
-    // ことばメモ描画
+    // ことばメモ引き出しは初期状態で閉じて画面を広く使う
     const vocabEl = document.getElementById("vocabBox");
+    const btnVocab = document.getElementById("btnToggleVocab");
+    vocabEl.classList.add("hidden");
+    btnVocab.classList.remove("open");
+
     if (quest.vocab && quest.vocab.length > 0) {
-      vocabEl.classList.remove("hidden");
+      btnVocab.classList.remove("hidden");
       vocabEl.innerHTML =
-        '<div class="vocab-title">📘 ことばメモ</div>' +
         '<ul class="vocab-list">' +
         quest.vocab
           .map(function (v) {
@@ -1276,14 +1306,15 @@
           .join("") +
         "</ul>";
     } else {
-      vocabEl.classList.add("hidden");
+      btnVocab.classList.add("hidden");
     }
 
-    renderCurrentMission();
     showScreen("screenQuest");
+    document.getElementById("passageScroll").scrollTop = 0;
+    renderCurrentMission();
   }
 
-  /* ---------- ミッション（5種類の論理パズル）描画 ---------- */
+  /* ---------- ミッション（右ページ）描画 ---------- */
   function renderStepDots() {
     const quest = state.currentQuest;
     const dotsEl = document.getElementById("questStepDots");
@@ -1301,7 +1332,9 @@
     if (mission.type === "pointer") {
       state.puzzleInput = { selected: null };
     } else if (mission.type === "order") {
-      const order = mission.initialOrder ? mission.initialOrder.slice() : mission.items.map(function (_, i) { return i; }).reverse();
+      const order = mission.initialOrder
+        ? mission.initialOrder.slice()
+        : mission.items.map(function (_, i) { return i; }).reverse();
       state.puzzleInput = { order: order };
     } else if (mission.type === "sort") {
       state.puzzleInput = { bins: mission.items.map(function () { return null; }) };
@@ -1329,27 +1362,24 @@
 
     document.getElementById("missionTypeBadge").textContent = mission.badge;
     document.getElementById("missionStepLabel").textContent =
-      "ミッション " + (state.currentMissionIdx + 1) + " / " + quest.missions.length;
+      "もんだい " + (state.currentMissionIdx + 1) + " / " + quest.missions.length;
     document.getElementById("missionQuestion").innerHTML = renderRichText(mission.question);
 
-    // ヒントとフィードバックをリセット
     const hintBubble = document.getElementById("hintBubble");
     hintBubble.classList.add("hidden");
-    hintBubble.innerHTML = "🦉 <strong>ロジまるのヒント：</strong> " + renderRichText(mission.hint);
+    hintBubble.innerHTML = "🦉 <strong>ヒント：</strong> " + renderRichText(mission.hint);
 
-    const fbBox = document.getElementById("feedbackBox");
-    fbBox.classList.add("hidden");
-    fbBox.classList.remove("correct", "retry");
+    document.getElementById("retryBanner").classList.add("hidden");
+    document.getElementById("correctOverlay").classList.add("hidden");
 
-    document.getElementById("btnCheckAnswer").classList.remove("hidden");
     const btnNext = document.getElementById("btnNextStep");
-    btnNext.classList.add("hidden");
     btnNext.textContent =
       state.currentMissionIdx + 1 < quest.missions.length
-        ? "つぎのミッションへ →"
-        : "🎉 クリア画面へすすむ！";
+        ? "つぎのもんだいへ ▶"
+        : "🎉 クリア画面へ！";
 
     renderPuzzleStage();
+    document.getElementById("missionScroll").scrollTop = 0;
   }
 
   function renderPuzzleStage() {
@@ -1384,25 +1414,25 @@
     } else if (mission.type === "order") {
       const order = state.puzzleInput.order;
       stageEl.innerHTML =
-        '<div class="train-guide">🚂 右の <strong>▲ ▼</strong> ボタンで電車のじゅんばんを入れかえよう！</div>' +
+        '<div class="train-guide">🚂 右の <strong>▲ ▼</strong> ボタンでじゅんばんを入れかえよう！</div>' +
         '<div class="train-track">' +
         order
           .map(function (itemIdx, pos) {
             return (
               '<div class="train-car">' +
-              '<div class="car-number">' + (pos + 1) + "ばんめ</div>" +
+              '<div class="car-number">' + (pos + 1) + "ばん</div>" +
               '<div class="car-text">' + renderRichText(mission.items[itemIdx]) + "</div>" +
               '<div class="car-controls">' +
               '<button type="button" class="btn-move" data-dir="-1" data-pos="' +
               pos +
               '" ' +
               (pos === 0 ? "disabled" : "") +
-              ' aria-label="ひとつ上へ">▲</button>' +
+              ' aria-label="上へ">▲</button>' +
               '<button type="button" class="btn-move" data-dir="1" data-pos="' +
               pos +
               '" ' +
               (pos === order.length - 1 ? "disabled" : "") +
-              ' aria-label="ひとつ下へ">▼</button>' +
+              ' aria-label="下へ">▼</button>' +
               "</div>" +
               "</div>"
             );
@@ -1533,8 +1563,7 @@
         btn.addEventListener("click", function () {
           if (state.missionSolved) return;
           SoundFX.tap();
-          const slotId = btn.getAttribute("data-slot-id");
-          state.puzzleInput.activeSlotId = slotId;
+          state.puzzleInput.activeSlotId = btn.getAttribute("data-slot-id");
           renderPuzzleStage();
         });
       });
@@ -1546,7 +1575,6 @@
           const chipId = btn.getAttribute("data-chip-id");
           const targetSlot = state.puzzleInput.activeSlotId || mission.slots[0].id;
 
-          // すでに他のスロットに入っていたら外す
           mission.slots.forEach(function (sl) {
             if (placements[sl.id] === chipId) {
               placements[sl.id] = null;
@@ -1554,7 +1582,6 @@
           });
           placements[targetSlot] = chipId;
 
-          // 次の空スロットへ自動で移動
           const nextEmpty = mission.slots.find(function (sl) {
             return !placements[sl.id];
           });
@@ -1622,13 +1649,13 @@
     }
   }
 
-  /* ---------- 答え合わせ＆やさしい探偵フィードバック ---------- */
-  function showFeedback(isCorrect, title, bodyHtml) {
-    const fbBox = document.getElementById("feedbackBox");
-    fbBox.classList.remove("hidden", "correct", "retry");
-    fbBox.classList.add(isCorrect ? "correct" : "retry");
-    document.getElementById("feedbackTitle").textContent = title;
-    document.getElementById("feedbackBody").innerHTML = bodyHtml;
+  /* ---------- 答え合わせ＆オーバーレイ演出 ---------- */
+  function showRetryMessage(title, bodyHtml) {
+    const banner = document.getElementById("retryBanner");
+    banner.classList.remove("hidden");
+    document.getElementById("retryTitle").textContent = title;
+    document.getElementById("retryBody").innerHTML = bodyHtml;
+    document.getElementById("missionScroll").scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function checkCurrentAnswer() {
@@ -1636,36 +1663,34 @@
     const mission = state.currentQuest.missions[state.currentMissionIdx];
     const inp = state.puzzleInput;
 
-    // 未入力チェック
     if (mission.type === "pointer" && inp.selected === null) {
       SoundFX.retry();
-      showFeedback(false, "👆 まだえらばれていないよ！", "ア・イ・ウのなかから「これだ！」と思うものを1つタップしてね。");
+      showRetryMessage("👆 まだえらばれていないよ！", renderRichText("ア・イ・ウのなかから1つタップしてね。"));
       return;
     }
     if (mission.type === "sort" && inp.bins.some(function (b) { return b === null; })) {
       SoundFX.retry();
-      showFeedback(false, "👆 まだ仕分けしていない文があるよ！", "すべての文で、右か左のボタンをえらんでから答え合わせしよう。");
+      showRetryMessage("👆 まだえらんでいない文があるよ！", renderRichText("すべての文でボタンをえらんでから押してね。"));
       return;
     }
     if (mission.type === "compare" && mission.slots.some(function (sl) { return !inp.placements[sl.id]; })) {
       SoundFX.retry();
-      showFeedback(false, "👆 あいているわくがあるよ！", "3つのわくすべてに下の青いカードを入れてみよう。");
+      showRetryMessage("👆 あいているわくがあるよ！", renderRichText("3つのわくぜんぶに青いカードを入れてみよう。"));
       return;
     }
     if (mission.type === "evidence" && (inp.step1 === null || inp.step2 === null)) {
       SoundFX.retry();
-      showFeedback(false, "👆 ステップ1とステップ2の両方をえらぼう！", "「考え（ステップ1）」と「本文のしょうこ（ステップ2）」を1つずつえらぶと答え合わせできるよ。");
+      showRetryMessage("👆 ステップ1とステップ2の両方をえらぼう！", renderRichText("上から1つ、下から1つえらんでセットにしてね。"));
       return;
     }
 
-    // 正誤判定
     let isCorrect = false;
     let partialHint = "";
 
     if (mission.type === "pointer") {
       isCorrect = inp.selected === mission.answerIndex;
       if (!isCorrect) {
-        partialHint = "おしい！ もういちど左の本文にもどって、前後の文をゆびで追ってたしかめてみよう🔍";
+        partialHint = "おしい！左のおはなしにもどって、もういちど前後の文をたしかめてみよう🔍";
       }
     } else if (mission.type === "order") {
       let matchCount = 0;
@@ -1676,9 +1701,9 @@
       if (!isCorrect) {
         partialHint =
           inp.order.length +
-          "りょうのうち <strong>" +
+          "ばんのうち <strong>" +
           matchCount +
-          "りょう</strong> の位置が合っているよ！「はじめ・つぎ・さいご」のことばを手がかりに▲▼で入れかえてみよう🚂";
+          "つ</strong> の位置が合っているよ！▲▼で入れかえてみよう🚂";
       }
     } else if (mission.type === "sort") {
       let matchCount = 0;
@@ -1691,7 +1716,7 @@
           mission.items.length +
           "つのうち <strong>" +
           matchCount +
-          "つ大せいかい！</strong> あとすこし！左の本文に「ほんとうにそう書いてあるかな？」とくらべてみよう⚖️";
+          "つ大せいかい！</strong> あとすこし！左のおはなしとくらべてみよう⚖️";
       }
     } else if (mission.type === "compare") {
       let matchCount = 0;
@@ -1702,9 +1727,9 @@
       if (!isCorrect) {
         partialHint =
           mission.slots.length +
-          "つのわくのうち <strong>" +
+          "つのうち <strong>" +
           matchCount +
-          "つ</strong> がピタッと合っているよ！ わくをタップしてカードを入れかえてみよう🧩";
+          "つ</strong> 合っているよ！わくをタップしてカードを入れかえよう🧩";
       }
     } else if (mission.type === "evidence") {
       const ok1 = inp.step1 === mission.step1Answer;
@@ -1712,11 +1737,11 @@
       isCorrect = ok1 && ok2;
       if (!isCorrect) {
         if (ok1 && !ok2) {
-          partialHint = "👏 <strong>ステップ1は大せいかい！</strong> あとはステップ2の「本文のどの文がしょうこか」だけ、もういちど左の本文とくらべてえらび直してみよう！";
+          partialHint = "👏 <strong>ステップ1は大せいかい！</strong> あとはステップ2の「しょうこの文」だけえらび直してみよう！";
         } else if (!ok1 && ok2) {
-          partialHint = "👏 <strong>ステップ2の「しょうこの文」は大せいかい！</strong> そのしょうこの文からわかるステップ1をもういちど考えてみよう！";
+          partialHint = "👏 <strong>ステップ2の「しょうこ」は大せいかい！</strong> ステップ1をもういちど考えてみよう！";
         } else {
-          partialHint = "いいチャレンジ！ まずは「ロジまるのヒント」を見て、左の本文からしょうこになりそうな文を探してみよう🔍";
+          partialHint = "いいチャレンジ！下の「🦉 ヒント」を見て、左のおはなしから探してみよう🔍";
         }
       }
     }
@@ -1724,18 +1749,14 @@
     if (isCorrect) {
       state.missionSolved = true;
       SoundFX.correct();
-      showFeedback(true, "🌟 めいたんてい！大せいかい！", renderRichText(mission.explanation));
-      document.getElementById("btnCheckAnswer").classList.add("hidden");
-      document.getElementById("btnNextStep").classList.remove("hidden");
+      document.getElementById("retryBanner").classList.add("hidden");
+      document.getElementById("correctExplanation").innerHTML = renderRichText(mission.explanation);
+      document.getElementById("correctOverlay").classList.remove("hidden");
     } else {
       state.retriesInQuest += 1;
       SoundFX.retry();
-      showFeedback(
-        false,
-        "🔍 おっ、いい線いってるよ！もういちど探偵しよう",
-        renderRichText(partialHint)
-      );
       document.getElementById("hintBubble").classList.remove("hidden");
+      showRetryMessage("🔍 おっ、いい線いってるよ！", renderRichText(partialHint));
     }
   }
 
@@ -1754,7 +1775,7 @@
   function completeQuest() {
     SoundFX.fanfare();
     const quest = state.currentQuest;
-    const earnedStars = state.retriesInQuest === 0 ? 3 : state.retriesInQuest <= 2 ? 3 : 2;
+    const earnedStars = state.retriesInQuest <= 2 ? 3 : 2;
 
     const prev = state.save.quests[quest.id] || {};
     state.save.quests[quest.id] = {
@@ -1768,16 +1789,14 @@
     state.save.daily[todayKey] = (state.save.daily[todayKey] || 0) + 1;
     persistSave();
 
-    // クリア画面をセット
-    document.getElementById("resultStars").textContent =
-      earnedStars === 3 ? "⭐⭐⭐" : "⭐⭐☆";
+    document.getElementById("resultStars").textContent = earnedStars === 3 ? "⭐⭐⭐" : "⭐⭐☆";
     document.getElementById("resultHeading").innerHTML = renderRichText(
-      "『" + quest.title + "』クリア！"
+      (quest.icon || "🎉") + " 『" + quest.title + "』クリア！"
     );
     document.getElementById("resultSub").innerHTML = renderRichText(
       state.retriesInQuest === 0
-        ? "一発で本文のしょうこを見ぬいたね！さすが名探偵！"
-        : "あきらめずに本文を見返して、自分の頭でナゾを解き明かしたね！それが一番すごい力だよ！"
+        ? "一発でおはなしのしょうこを見ぬいたね！"
+        : "あきらめずにおはなしを見返して解き明かしたね！"
     );
 
     document.getElementById("resultLogicSummary").innerHTML = renderRichText(quest.logicTakeaway);
@@ -1796,23 +1815,45 @@
     document.getElementById("resultTalkPrompt").innerHTML = renderRichText(quest.talkPrompt);
 
     const savedRec = state.save.quests[quest.id];
-    const memoInput = document.getElementById("talkMemoInput");
-    memoInput.value = savedRec.talkMemo || "";
+    document.getElementById("talkMemoInput").value = savedRec.talkMemo || "";
     document.getElementById("talkSavedMsg").classList.toggle("hidden", !savedRec.talkStamped);
 
     document.getElementById("resultSourceNote").innerHTML =
-      "<strong>" + renderRichText(quest.sourceTitle) + "</strong><br />" + renderRichText(quest.sourceNote);
+      "📚 <strong>" + renderRichText(quest.sourceTitle) + "</strong>：" + renderRichText(quest.sourceNote);
 
+    // 次のステージボタンのラベル更新
+    const allQuests = window.QUEST_DATA;
+    const curIdx = allQuests.findIndex(function (q) { return q.id === quest.id; });
+    const nextBtn = document.getElementById("btnNextQuest");
+    if (curIdx >= 0 && curIdx + 1 < allQuests.length) {
+      const nq = allQuests[curIdx + 1];
+      nextBtn.innerHTML = renderRichText("▶ つぎへ（" + nq.num + ". " + nq.icon + "）");
+      nextBtn.setAttribute("data-next-id", nq.id);
+    } else {
+      nextBtn.textContent = "🏠 ホームにもどる";
+      nextBtn.setAttribute("data-next-id", "");
+    }
+
+    renderStepDots();
     showScreen("screenResult");
   }
 
   /* ---------- イベントリスナー登録 ---------- */
   function bindEvents() {
-    // ロゴでホームへ
-    document.getElementById("btnHomeLogo").addEventListener("click", function () {
+    // 特大「すぐあそぶ！」ボタン
+    document.getElementById("btnQuickPlay").addEventListener("click", function () {
       SoundFX.tap();
-      renderHome();
-      showScreen("screenHome");
+      const target = findNextRecommendedQuest();
+      startQuest(target.id);
+    });
+
+    // レベルタブ切替
+    document.querySelectorAll(".level-tab").forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        SoundFX.tap();
+        state.filterLevel = tab.getAttribute("data-level");
+        renderHome();
+      });
     });
 
     // ヘッダー設定トグル
@@ -1837,30 +1878,7 @@
       persistSave();
     });
 
-    // レベル・ジャンルフィルター
-    document.querySelectorAll(".filter-tab").forEach(function (tab) {
-      tab.addEventListener("click", function () {
-        SoundFX.tap();
-        state.filterLevel = tab.getAttribute("data-level");
-        document.querySelectorAll(".filter-tab").forEach(function (t) {
-          t.classList.toggle("active", t === tab);
-        });
-        renderHome();
-      });
-    });
-
-    document.querySelectorAll(".genre-chip").forEach(function (chip) {
-      chip.addEventListener("click", function () {
-        SoundFX.tap();
-        state.filterGenre = chip.getAttribute("data-genre");
-        document.querySelectorAll(".genre-chip").forEach(function (c) {
-          c.classList.toggle("active", c === chip);
-        });
-        renderHome();
-      });
-    });
-
-    // クエスト画面操作
+    // クエスト中の戻る・音声・ことばメモ・ページ送りボタン
     document.getElementById("btnBackToHome").addEventListener("click", function () {
       SoundFX.tap();
       renderHome();
@@ -1883,15 +1901,37 @@
       }
     });
 
+    document.getElementById("btnToggleVocab").addEventListener("click", function () {
+      SoundFX.tap();
+      const box = document.getElementById("vocabBox");
+      const btn = document.getElementById("btnToggleVocab");
+      box.classList.toggle("hidden");
+      btn.classList.toggle("open", !box.classList.contains("hidden"));
+    });
+
+    document.getElementById("btnScrollDown").addEventListener("click", function () {
+      SoundFX.tap();
+      document.getElementById("passageScroll").scrollBy({ top: 190, behavior: "smooth" });
+    });
+
+    document.getElementById("btnScrollUp").addEventListener("click", function () {
+      SoundFX.tap();
+      document.getElementById("passageScroll").scrollBy({ top: -190, behavior: "smooth" });
+    });
+
     document.getElementById("btnShowHint").addEventListener("click", function () {
       SoundFX.tap();
-      document.getElementById("hintBubble").classList.toggle("hidden");
+      const hb = document.getElementById("hintBubble");
+      hb.classList.toggle("hidden");
+      if (!hb.classList.contains("hidden")) {
+        document.getElementById("missionScroll").scrollTo({ top: 0, behavior: "smooth" });
+      }
     });
 
     document.getElementById("btnCheckAnswer").addEventListener("click", checkCurrentAnswer);
     document.getElementById("btnNextStep").addEventListener("click", advanceNextStep);
 
-    // クリア＆おやこ対話画面操作
+    // クリア画面のボタン
     document.getElementById("btnSaveTalkStamp").addEventListener("click", function () {
       if (!state.currentQuest) return;
       SoundFX.correct();
@@ -1903,13 +1943,7 @@
       state.save.quests[qId].talkMemo = document.getElementById("talkMemoInput").value.trim();
       persistSave();
       document.getElementById("talkSavedMsg").classList.remove("hidden");
-    });
-
-    document.getElementById("btnRetryQuest").addEventListener("click", function () {
-      SoundFX.tap();
-      if (state.currentQuest) {
-        startQuest(state.currentQuest.id);
-      }
+      renderHome();
     });
 
     document.getElementById("btnReturnHome").addEventListener("click", function () {
@@ -1918,27 +1952,56 @@
       showScreen("screenHome");
     });
 
-    // おうちの方へモーダル
-    const modal = document.getElementById("parentModal");
+    document.getElementById("btnNextQuest").addEventListener("click", function () {
+      SoundFX.tap();
+      const nextId = document.getElementById("btnNextQuest").getAttribute("data-next-id");
+      if (nextId) {
+        startQuest(nextId);
+      } else {
+        renderHome();
+        showScreen("screenHome");
+      }
+    });
+
+    // 🏆 きろくモーダル
+    const recModal = document.getElementById("recordsModal");
+    function openRecords() {
+      SoundFX.tap();
+      renderHome();
+      recModal.classList.remove("hidden");
+    }
+    document.getElementById("btnOpenRecords").addEventListener("click", openRecords);
+    document.getElementById("btnOpenRecordFromPill").addEventListener("click", openRecords);
+    document.getElementById("btnCloseRecordsModal").addEventListener("click", function () {
+      SoundFX.tap();
+      recModal.classList.add("hidden");
+    });
+    recModal.addEventListener("click", function (e) {
+      if (e.target === recModal) recModal.classList.add("hidden");
+    });
+
+    // 👪 おうちの方へモーダル
+    const parentModal = document.getElementById("parentModal");
     document.getElementById("btnOpenParentGuide").addEventListener("click", function () {
       SoundFX.tap();
-      modal.classList.remove("hidden");
+      parentModal.classList.remove("hidden");
     });
     document.getElementById("btnCloseParentModal").addEventListener("click", function () {
       SoundFX.tap();
-      modal.classList.add("hidden");
+      parentModal.classList.add("hidden");
     });
-    modal.addEventListener("click", function (e) {
-      if (e.target === modal) modal.classList.add("hidden");
+    parentModal.addEventListener("click", function (e) {
+      if (e.target === parentModal) parentModal.classList.add("hidden");
     });
 
     document.getElementById("btnResetProgress").addEventListener("click", function () {
       if (window.confirm("あつめた星やおやこ対話スタンプのきろくをリセットしますか？")) {
         state.save.quests = {};
         state.save.daily = {};
+        state.filterLevel = "1";
         persistSave();
         renderHome();
-        modal.classList.add("hidden");
+        parentModal.classList.add("hidden");
       }
     });
   }
@@ -1980,6 +2043,8 @@
 
   /* ---------- 初期化 ---------- */
   document.addEventListener("DOMContentLoaded", function () {
+    const nextQ = findNextRecommendedQuest();
+    state.filterLevel = String(nextQ.level);
     applySettings();
     bindEvents();
     renderHome();
