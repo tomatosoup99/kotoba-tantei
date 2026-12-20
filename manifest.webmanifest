@@ -1,0 +1,26 @@
+{
+  "name": "ことばたんてい ロジック・ラボ",
+  "short_name": "ことばたんてい",
+  "description": "小学校低学年からの国語の論理思考ゲーム（全漢字ふりがな・音声よみあげ対応）",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f4eb",
+  "theme_color": "#f59e0b",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
